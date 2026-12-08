@@ -370,9 +370,13 @@ void H264E_set_vbv_state(
 #elif defined(__linux__) || defined(__CYGWIN__)
 #include <endian.h>
 #elif defined(__APPLE__)
-#include <libkern/OSByteOrder.h>
-#define __BYTE_ORDER BYTE_ORDER
-#define __BIG_ENDIAN BIG_ENDIAN
+// <libkern/OSByteOrder.h> does NOT define BYTE_ORDER/BIG_ENDIAN, so the old code left
+// __BYTE_ORDER and __BIG_ENDIAN as undefined identifiers — both evaluate to 0 in the
+// `#if __BYTE_ORDER == __BIG_ENDIAN` test, wrongly selecting the big-endian (no-swap)
+// SWAP32 and writing the H.264 bitstream byte-reversed on Apple (mp4 mux then fails).
+// Use the compiler's own endian macros instead.
+#define __BYTE_ORDER __BYTE_ORDER__
+#define __BIG_ENDIAN __ORDER_BIG_ENDIAN__
 #elif defined(__OpenBSD__) || defined(__NetBSD__) || defined(__FreeBSD__) || defined(__DragonFly__)
 #include <sys/endian.h>
 #elif defined(__BYTE_ORDER__) && defined(__ORDER_BIG_ENDIAN__)
